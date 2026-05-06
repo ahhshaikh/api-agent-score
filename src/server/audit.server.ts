@@ -124,9 +124,156 @@ type DimResult = {
   [k: string]: any;
 };
 
-async function callAnthropic(_prompt: string): Promise<any> {
-  // Placeholder. Real Anthropic call wired in Follow-up #1.
-  throw new Error("LLM not configured");
+const LOVABLE_AI_URL = "https://ai.gateway.lovable.dev/v1/chat/completions";
+const LOVABLE_MODEL = "google/gemini-2.5-pro";
+
+async function callLovableAI(args: {
+  system: string;
+  user: string;
+  toolName: string;
+  toolDescription: string;
+  parameters: Record<string, any>;
+}): Promise<any> {
+  const key = process.env.LOVABLE_API_KEY;
+  if (!key) throw new Error("LOVABLE_API_KEY missing");
+
+  const res = await fetch(LOVABLE_AI_URL, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${key}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      model: LOVABLE_MODEL,
+      messages: [
+        { role: "system", content: args.system },
+        { role: "user", content: args.user },
+      ],
+      tools: [
+        {
+          type: "function",
+          function: {
+            name: args.toolName,
+            description: args.toolDescription,
+            parameters: args.parameters,
+          },
+        },
+      ],
+      tool_choice: { type: "function", function: { name: args.toolName } },
+    }),
+  });
+
+  if (!res.ok) {
+    const text = await res.text().catch(() => "");
+    throw new Error(`AI gateway ${res.status}: ${text.slice(0, 300)}`);
+  }
+  const json = await res.json();
+  const call = json?.choices?.[0]?.message?.tool_calls?.[0];
+  const argsStr = call?.function?.arguments;
+  if (!argsStr) throw new Error("AI gateway returned no tool call");
+  return JSON.parse(argsStr);
+}
+
+function opSnippets(sampled: FlatOp[], max = 20): string {
+  return sampled.slice(0, max).map((o) => {
+    return JSON.stringify({
+      op: `${o.method} ${o.path}`,
+      operationId: o.operationId,
+      summary: o.summary,
+      description: o.description?.slice(0, 400),
+      hasRequestExample: hasExample(o.requestBody),
+      hasResponseExample: o.responses
+        ? Object.values(o.responses).some((r) => hasExample(r))
+        : false,
+      params: (o.parameters ?? []).slice(0, 6).map((p: any) => ({
+        name: p.name,
+        in: p.in,
+        description: p.description?.slice(0, 120),
+        hasExample: p.example !== undefined || !!p.examples,
+      })),
+    });
+  }).join("\n");
+}
+
+async function gradeD1(parsed: ParsedSpec, sampled: FlatOp[]): Promise<DimResult> {
+  const result = await callLovableAI({
+    system: "You audit OpenAPI specs for AI-agent readiness. Be terse, specific, and grounded in the provided operations. Score 0-3 (0=poor, 3=excellent).",
+    user: `Dimension D1: Description quality.\nAPI: ${parsed.title} v${parsed.version}\nTotal ops: ${parsed.operationCount}, with summary/description: ${parsed.describedCount}.\n\nSample operations:\n${opSnippets(sampled)}\n\nGrade overall description quality and the single highest-impact fix.`,
+    toolName: "report_d1",
+    toolDescription: "Report description-quality scoring",
+    parameters: {
+      type: "object",
+      properties: {
+        score: { type: "integer", minimum: 0, maximum: 3 },
+        coverage_pct: { type: "integer" },
+        quality_avg: { type: "number" },
+        rationale: { type: "string" },
+        examples: {
+          type: "array",
+          items: {
+            type: "object",
+            properties: {
+              operation: { type: "string" },
+              grade: { type: "integer" },
+              comment: { type: "string" },
+            },
+            required: ["operation", "grade", "comment"],
+          },
+        },
+        top_fix: { type: "string" },
+      },
+      required: ["score", "coverage_pct", "rationale", "top_fix", "examples"],
+    },
+  });
+  return result;
+}
+
+async function gradeD2(parsed: ParsedSpec, sampled: FlatOp[]): Promise<DimResult> {
+  const result = await callLovableAI({
+    system: "You audit OpenAPI specs for AI-agent readiness. Be terse, specific, and grounded in the provided operations. Score 0-3.",
+    user: `Dimension D2: Examples (request bodies, responses, parameters).\nAPI: ${parsed.title}\n\nSample operations:\n${opSnippets(sampled)}\n\nJudge whether examples are present and useful for an LLM agent.`,
+    toolName: "report_d2",
+    toolDescription: "Report examples scoring",
+    parameters: {
+      type: "object",
+      properties: {
+        score: { type: "integer", minimum: 0, maximum: 3 },
+        request_coverage_pct: { type: "integer" },
+        response_coverage_pct: { type: "integer" },
+        param_coverage_pct: { type: "integer" },
+        rationale: { type: "string" },
+        missing_examples: { type: "array", items: { type: "string" } },
+        top_fix: { type: "string" },
+      },
+      required: ["score", "rationale", "top_fix", "missing_examples"],
+    },
+  });
+  return result;
+}
+
+async function gradeD3(parsed: ParsedSpec, sampled: FlatOp[]): Promise<DimResult> {
+  const result = await callLovableAI({
+    system: "You audit OpenAPI specs for AI-agent readiness. Score 0-3.",
+    user: `Dimension D3: Naming consistency (case style, verb-vs-noun paths, plural collections, parameter consistency).\nAPI: ${parsed.title}\n\nSample operations:\n${opSnippets(sampled)}`,
+    toolName: "report_d3",
+    toolDescription: "Report naming scoring",
+    parameters: {
+      type: "object",
+      properties: {
+        score: { type: "integer", minimum: 0, maximum: 3 },
+        case_style: { type: "string" },
+        case_style_grade: { type: "integer" },
+        verb_noun_grade: { type: "integer" },
+        plural_grade: { type: "integer" },
+        param_grade: { type: "integer" },
+        rationale: { type: "string" },
+        violations: { type: "array", items: { type: "string" } },
+        top_fix: { type: "string" },
+      },
+      required: ["score", "rationale", "top_fix", "violations"],
+    },
+  });
+  return result;
 }
 
 function stubDimension(name: string, parsed: ParsedSpec, sampled: FlatOp[]): DimResult {
@@ -241,22 +388,29 @@ function hasExample(node: any): boolean {
 export async function scoreSpecAndPersist(parsed: ParsedSpec, auditId: string) {
   const ops = collectOperations(parsed.spec);
   const sampled = sampleOperations(ops, 30);
-  const useLLM = !!process.env.ANTHROPIC_API_KEY;
+  const useLLM = !!process.env.LOVABLE_API_KEY;
 
   try {
-    let d1: DimResult, d2: DimResult, d3: DimResult;
-    if (useLLM) {
-      // Real LLM calls go here in follow-up #1.
-      [d1, d2, d3] = await Promise.all([
-        callAnthropic("d1").catch(() => stubDimension("d1", parsed, sampled)),
-        callAnthropic("d2").catch(() => stubDimension("d2", parsed, sampled)),
-        callAnthropic("d3").catch(() => stubDimension("d3", parsed, sampled)),
-      ]);
-    } else {
-      d1 = stubDimension("d1", parsed, sampled);
-      d2 = stubDimension("d2", parsed, sampled);
-      d3 = stubDimension("d3", parsed, sampled);
-    }
+    const [d1, d2, d3] = await Promise.all([
+      useLLM
+        ? gradeD1(parsed, sampled).catch((e) => {
+            console.error("D1 LLM failed:", e);
+            return stubDimension("d1", parsed, sampled);
+          })
+        : Promise.resolve(stubDimension("d1", parsed, sampled)),
+      useLLM
+        ? gradeD2(parsed, sampled).catch((e) => {
+            console.error("D2 LLM failed:", e);
+            return stubDimension("d2", parsed, sampled);
+          })
+        : Promise.resolve(stubDimension("d2", parsed, sampled)),
+      useLLM
+        ? gradeD3(parsed, sampled).catch((e) => {
+            console.error("D3 LLM failed:", e);
+            return stubDimension("d3", parsed, sampled);
+          })
+        : Promise.resolve(stubDimension("d3", parsed, sampled)),
+    ]);
 
     const overall = Math.round(((d1.score + d2.score + d3.score) / 9) * 100);
     await supabaseAdmin
