@@ -1,26 +1,186 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { useState } from "react";
+import { useServerFn } from "@tanstack/react-start";
+import { startAudit } from "@/server/audit.functions";
+import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
+import { Card } from "@/components/ui/card";
+import { toast } from "sonner";
 
 export const Route = createFileRoute("/")({
-  component: Index,
+  head: () => ({
+    meta: [
+      { title: "AgentReady — Is your API ready for AI agents?" },
+      {
+        name: "description",
+        content:
+          "Paste an OpenAPI spec URL. Get a 0–100 AI-readiness score in 30 seconds, with concrete fixes ranked by impact.",
+      },
+      { property: "og:title", content: "AgentReady — Is your API ready for AI agents?" },
+      {
+        property: "og:description",
+        content: "Free OpenAPI audit for AI-agent-readiness. Score, breakdown, fixes.",
+      },
+    ],
+  }),
+  component: Landing,
 });
 
-// IMPORTANT: Replace this placeholder. For sites with multiple pages (About, Services, Contact, etc.),
-// create separate route files (about.tsx, services.tsx, contact.tsx) — don't put all pages in this file.
-function PlaceholderIndex() {
+const EXAMPLES = [
+  {
+    label: "Try Stripe",
+    url: "https://raw.githubusercontent.com/stripe/openapi/master/openapi/spec3.json",
+  },
+  {
+    label: "Try GitHub",
+    url: "https://raw.githubusercontent.com/github/rest-api-description/main/descriptions/api.github.com/api.github.com.json",
+  },
+  { label: "Try PayPal", url: "" },
+];
+
+const DIMENSIONS = [
+  {
+    name: "Description Coverage & Quality",
+    blurb:
+      "What share of operations are described, and how usable are those descriptions for an LLM writing integration code?",
+  },
+  {
+    name: "Example Coverage",
+    blurb:
+      "Do request bodies, response schemas, and complex parameters carry concrete examples agents can mimic?",
+  },
+  {
+    name: "Naming Consistency",
+    blurb:
+      "Predictable case style, resource-noun paths, plural conventions, and uniform parameter names across endpoints.",
+  },
+];
+
+function Landing() {
+  const navigate = useNavigate();
+  const startFn = useServerFn(startAudit);
+  const [input, setInput] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  const submit = async () => {
+    const v = input.trim();
+    if (!v) {
+      toast.error("Paste a URL or spec first.");
+      return;
+    }
+    setBusy(true);
+    try {
+      const isUrl = /^https?:\/\//i.test(v);
+      const res = await startFn({ data: isUrl ? { url: v } : { body: v } });
+      if ("error" in res && res.error) {
+        toast.error(res.error);
+        return;
+      }
+      if ("id" in res) navigate({ to: "/audit/$id", params: { id: res.id } });
+    } catch (e: any) {
+      toast.error(e?.message ?? "Something went wrong.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
   return (
-    <div
-      className="flex min-h-screen items-center justify-center"
-      style={{ backgroundColor: "#fcfbf8" }}
-    >
-      <img
-        data-lovable-blank-page-placeholder="REMOVE_THIS"
-        src="https://cdn.gpteng.co/blank-app-v1.svg"
-        alt="Your app will live here!"
-      />
+    <div className="min-h-screen bg-background text-foreground">
+      <header className="border-b">
+        <div className="mx-auto flex max-w-5xl items-center justify-between px-6 py-4">
+          <Link to="/" className="font-mono text-sm font-semibold tracking-tight">
+            agentready
+          </Link>
+          <nav className="flex gap-5 text-sm text-muted-foreground">
+            <Link to="/roadmap" className="hover:text-foreground">
+              Roadmap
+            </Link>
+            <a
+              href="https://ahshaikh.com"
+              target="_blank"
+              rel="noreferrer"
+              className="hover:text-foreground"
+            >
+              About
+            </a>
+          </nav>
+        </div>
+      </header>
+
+      <main className="mx-auto max-w-3xl px-6 py-20">
+        <h1 className="text-4xl font-semibold tracking-tight md:text-5xl">
+          Is your API ready for AI agents?
+        </h1>
+        <p className="mt-4 text-lg text-muted-foreground">
+          Paste an OpenAPI spec URL (or the spec itself). Get a 0–100 AI-readiness score in
+          ~30 seconds, with concrete fixes ranked by impact.
+        </p>
+
+        <div className="mt-8">
+          <Textarea
+            value={input}
+            onChange={(e) => setInput(e.target.value)}
+            placeholder="https://example.com/openapi.json   — or paste JSON / YAML directly"
+            className="min-h-32 font-mono text-sm"
+            disabled={busy}
+          />
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            <Button onClick={submit} disabled={busy} size="lg">
+              {busy ? "Auditing…" : "Audit"}
+            </Button>
+            <span className="ml-2 text-sm text-muted-foreground">or try:</span>
+            {EXAMPLES.map((ex) => (
+              <button
+                key={ex.label}
+                type="button"
+                disabled={busy || !ex.url}
+                onClick={() => setInput(ex.url)}
+                className="rounded-full border px-3 py-1 text-xs text-muted-foreground transition hover:border-foreground hover:text-foreground disabled:opacity-40"
+              >
+                {ex.label}
+                {!ex.url && " (soon)"}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <section className="mt-20">
+          <h2 className="text-sm font-semibold uppercase tracking-widest text-muted-foreground">
+            What we measure
+          </h2>
+          <div className="mt-4 grid gap-4 md:grid-cols-3">
+            {DIMENSIONS.map((d, i) => (
+              <Card key={d.name} className="p-5">
+                <div className="font-mono text-xs text-muted-foreground">D{i + 1}</div>
+                <h3 className="mt-1 font-semibold">{d.name}</h3>
+                <p className="mt-2 text-sm text-muted-foreground">{d.blurb}</p>
+              </Card>
+            ))}
+          </div>
+          <p className="mt-4 text-sm text-muted-foreground">
+            More dimensions coming —{" "}
+            <Link to="/roadmap" className="underline underline-offset-4">
+              see roadmap
+            </Link>
+            .
+          </p>
+        </section>
+      </main>
+
+      <footer className="border-t">
+        <div className="mx-auto max-w-5xl px-6 py-6 text-sm text-muted-foreground">
+          Built by{" "}
+          <a
+            href="https://ahshaikh.com"
+            target="_blank"
+            rel="noreferrer"
+            className="text-foreground underline underline-offset-4"
+          >
+            Abdul Hannan
+          </a>
+          .
+        </div>
+      </footer>
     </div>
   );
-}
-
-function Index() {
-  return <PlaceholderIndex />;
 }
