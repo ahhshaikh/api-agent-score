@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
-import { fetchAndParseSpec, scoreSpecAndPersist } from "./audit.server";
+import { fetchAndParseSpec, scoreSpecAndPersist } from "@/server/audit.server";
 
 const startSchema = z.object({
   url: z.string().trim().max(2048).optional(),
