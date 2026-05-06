@@ -14,7 +14,66 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      audits: {
+        Row: {
+          created_at: string
+          error_message: string | null
+          id: string
+          operation_count: number | null
+          overall_score: number | null
+          results_json: Json
+          spec_hash: string
+          spec_title: string | null
+          spec_url: string | null
+          spec_version: string | null
+          status: string
+        }
+        Insert: {
+          created_at?: string
+          error_message?: string | null
+          id?: string
+          operation_count?: number | null
+          overall_score?: number | null
+          results_json?: Json
+          spec_hash: string
+          spec_title?: string | null
+          spec_url?: string | null
+          spec_version?: string | null
+          status?: string
+        }
+        Update: {
+          created_at?: string
+          error_message?: string | null
+          id?: string
+          operation_count?: number | null
+          overall_score?: number | null
+          results_json?: Json
+          spec_hash?: string
+          spec_title?: string | null
+          spec_url?: string | null
+          spec_version?: string | null
+          status?: string
+        }
+        Relationships: []
+      }
+      subscribers: {
+        Row: {
+          created_at: string
+          email: string
+          source: string | null
+        }
+        Insert: {
+          created_at?: string
+          email: string
+          source?: string | null
+        }
+        Update: {
+          created_at?: string
+          email?: string
+          source?: string | null
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
