@@ -33,7 +33,7 @@ export async function fetchAndParseSpec(input: { url?: string; body?: string }):
     throw new Error("Provide a URL or paste a spec.");
   }
 
-  if (raw.length > 5 * 1024 * 1024) throw new Error("Spec is over 5MB. v1 caps at 5MB.");
+  if (raw.length > 25 * 1024 * 1024) throw new Error("Spec is over 25MB. v1 caps at 25MB.");
 
   let spec: any;
   try {
@@ -53,8 +53,8 @@ export async function fetchAndParseSpec(input: { url?: string; body?: string }):
   }
 
   const ops = collectOperations(spec);
-  if (ops.length > 1000) {
-    throw new Error("This spec has over 1000 operations. v1 caps at 1000 — get in touch and I'll add it manually.");
+  if (ops.length > 5000) {
+    throw new Error("This spec has over 5000 operations. v1 caps at 5000 — get in touch and I'll add it manually.");
   }
 
   const describedCount = ops.filter((o) => (o.summary && o.summary.trim()) || (o.description && o.description.trim())).length;
