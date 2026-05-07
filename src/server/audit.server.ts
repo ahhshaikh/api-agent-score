@@ -276,6 +276,54 @@ async function gradeD3(parsed: ParsedSpec, sampled: FlatOp[]): Promise<DimResult
   return result;
 }
 
+async function gradeD4(parsed: ParsedSpec, sampled: FlatOp[]): Promise<DimResult> {
+  const schemes = parsed.spec?.components?.securitySchemes ?? {};
+  const globalSec = parsed.spec?.security ?? [];
+  const result = await callLovableAI({
+    system: "You audit OpenAPI specs for AI-agent readiness. Score 0-3.",
+    user: `Dimension D4: Auth clarity. Evaluate whether security schemes are documented (type, flows, scopes, descriptions) and whether operations consistently declare which security applies.\nAPI: ${parsed.title}\nSecurity schemes: ${JSON.stringify(schemes).slice(0, 2000)}\nGlobal security: ${JSON.stringify(globalSec).slice(0, 500)}\n\nSample operations (note their security field if present):\n${opSnippets(sampled)}`,
+    toolName: "report_d4",
+    toolDescription: "Report auth clarity scoring",
+    parameters: {
+      type: "object",
+      properties: {
+        score: { type: "integer", minimum: 0, maximum: 3 },
+        schemes_documented: { type: "boolean" },
+        scopes_explained: { type: "boolean" },
+        per_op_coverage_pct: { type: "integer" },
+        rationale: { type: "string" },
+        gaps: { type: "array", items: { type: "string" } },
+        top_fix: { type: "string" },
+      },
+      required: ["score", "rationale", "top_fix", "gaps"],
+    },
+  });
+  return result;
+}
+
+async function gradeD5(parsed: ParsedSpec, sampled: FlatOp[]): Promise<DimResult> {
+  const result = await callLovableAI({
+    system: "You audit OpenAPI specs for AI-agent readiness. Score 0-3.",
+    user: `Dimension D5: Error model. Evaluate coverage of 4xx/5xx responses, presence of consistent error schema (ideally application/problem+json or a shared component), described status codes, and helpful error descriptions for an LLM agent retrying calls.\nAPI: ${parsed.title}\n\nSample operations with response keys:\n${sampled.slice(0, 20).map((o) => JSON.stringify({ op: `${o.method} ${o.path}`, responseCodes: o.responses ? Object.keys(o.responses) : [], errorDescriptions: o.responses ? Object.entries(o.responses).filter(([k]) => k.startsWith("4") || k.startsWith("5")).map(([k, v]: any) => ({ code: k, desc: v?.description?.slice(0, 120) })) : [] })).join("\n")}`,
+    toolName: "report_d5",
+    toolDescription: "Report error model scoring",
+    parameters: {
+      type: "object",
+      properties: {
+        score: { type: "integer", minimum: 0, maximum: 3 },
+        error_coverage_pct: { type: "integer" },
+        shared_error_schema: { type: "boolean" },
+        problem_json: { type: "boolean" },
+        rationale: { type: "string" },
+        gaps: { type: "array", items: { type: "string" } },
+        top_fix: { type: "string" },
+      },
+      required: ["score", "rationale", "top_fix", "gaps"],
+    },
+  });
+  return result;
+}
+
 function stubDimension(name: string, parsed: ParsedSpec, sampled: FlatOp[]): DimResult {
   // Deterministic, useful stub so UI is testable end-to-end before ANTHROPIC_API_KEY is added.
   if (name === "d1") {
@@ -335,6 +383,51 @@ function stubDimension(name: string, parsed: ParsedSpec, sampled: FlatOp[]): Dim
         : "Add 2xx response examples so agents know what success looks like.",
     };
   }
+  if (name === "d4") {
+    const schemes = parsed.spec?.components?.securitySchemes ?? {};
+    const schemeCount = Object.keys(schemes).length;
+    const documented = Object.values(schemes).filter((s: any) => s?.description).length;
+    const opsWithSec = sampled.filter((o: any) => Array.isArray((o as any).security)).length;
+    const cov = sampled.length ? opsWithSec / sampled.length : 0;
+    const score = schemeCount === 0 ? 0 : documented === schemeCount && cov > 0.5 ? 3 : documented > 0 ? 2 : 1;
+    return {
+      score,
+      schemes_documented: documented === schemeCount && schemeCount > 0,
+      scopes_explained: false,
+      per_op_coverage_pct: Math.round(cov * 100),
+      rationale: `Heuristic stub: ${schemeCount} security scheme(s), ${documented} with descriptions. Add LOVABLE_API_KEY for full LLM grading.`,
+      gaps: schemeCount === 0 ? ["No securitySchemes declared in components."] : [],
+      top_fix: schemeCount === 0
+        ? "Declare components.securitySchemes and reference it from operations."
+        : "Add human-readable descriptions to each security scheme and explain each scope.",
+    };
+  }
+  if (name === "d5") {
+    let total = 0, withErr = 0, withProblem = 0;
+    for (const o of sampled) {
+      total++;
+      const codes = o.responses ? Object.keys(o.responses) : [];
+      if (codes.some((c) => c.startsWith("4") || c.startsWith("5"))) withErr++;
+      for (const c of codes) {
+        const r: any = o.responses?.[c];
+        const ct = r?.content ? Object.keys(r.content) : [];
+        if (ct.some((m) => m.includes("problem+json"))) withProblem++;
+      }
+    }
+    const cov = total ? withErr / total : 0;
+    const score = cov > 0.85 ? 3 : cov > 0.5 ? 2 : cov > 0.2 ? 1 : 0;
+    return {
+      score,
+      error_coverage_pct: Math.round(cov * 100),
+      shared_error_schema: false,
+      problem_json: withProblem > 0,
+      rationale: `Heuristic stub: ${withErr}/${total} sampled ops document at least one 4xx/5xx response.`,
+      gaps: sampled.filter((o) => !o.responses || !Object.keys(o.responses).some((c) => c.startsWith("4") || c.startsWith("5"))).slice(0, 5).map((o) => `${o.method} ${o.path} — no error responses documented`),
+      top_fix: cov < 0.5
+        ? "Document at least one 4xx response per operation with a typed error schema."
+        : "Adopt a shared error component (RFC 7807 / problem+json) so agents can parse failures consistently.",
+    };
+  }
   // d3 — naming
   let camel = 0, snake = 0, kebab = 0;
   let verbInPath = 0;
@@ -391,32 +484,27 @@ export async function scoreSpecAndPersist(parsed: ParsedSpec, auditId: string) {
   const useLLM = !!process.env.LOVABLE_API_KEY;
 
   try {
-    const [d1, d2, d3] = await Promise.all([
+    const runDim = (name: string, llmFn: () => Promise<DimResult>) =>
       useLLM
-        ? gradeD1(parsed, sampled).catch((e) => {
-            console.error("D1 LLM failed:", e);
-            return stubDimension("d1", parsed, sampled);
+        ? llmFn().catch((e) => {
+            console.error(`${name} LLM failed:`, e);
+            return stubDimension(name, parsed, sampled);
           })
-        : Promise.resolve(stubDimension("d1", parsed, sampled)),
-      useLLM
-        ? gradeD2(parsed, sampled).catch((e) => {
-            console.error("D2 LLM failed:", e);
-            return stubDimension("d2", parsed, sampled);
-          })
-        : Promise.resolve(stubDimension("d2", parsed, sampled)),
-      useLLM
-        ? gradeD3(parsed, sampled).catch((e) => {
-            console.error("D3 LLM failed:", e);
-            return stubDimension("d3", parsed, sampled);
-          })
-        : Promise.resolve(stubDimension("d3", parsed, sampled)),
+        : Promise.resolve(stubDimension(name, parsed, sampled));
+
+    const [d1, d2, d3, d4, d5] = await Promise.all([
+      runDim("d1", () => gradeD1(parsed, sampled)),
+      runDim("d2", () => gradeD2(parsed, sampled)),
+      runDim("d3", () => gradeD3(parsed, sampled)),
+      runDim("d4", () => gradeD4(parsed, sampled)),
+      runDim("d5", () => gradeD5(parsed, sampled)),
     ]);
 
-    const overall = Math.round(((d1.score + d2.score + d3.score) / 9) * 100);
+    const overall = Math.round(((d1.score + d2.score + d3.score + d4.score + d5.score) / 15) * 100);
     await supabaseAdmin
       .from("audits")
       .update({
-        results_json: { d1, d2, d3, sampled_count: sampled.length, total_count: ops.length, llm_enabled: useLLM },
+        results_json: { d1, d2, d3, d4, d5, sampled_count: sampled.length, total_count: ops.length, llm_enabled: useLLM },
         overall_score: overall,
         status: "complete",
       })
