@@ -5,7 +5,7 @@ import { fetchAndParseSpec, scoreSpecAndPersist } from "@/server/audit.server";
 
 const startSchema = z.object({
   url: z.string().trim().max(2048).optional(),
-  body: z.string().max(5 * 1024 * 1024).optional(),
+  body: z.string().max(25 * 1024 * 1024).optional(),
 });
 
 export const startAudit = createServerFn({ method: "POST" })

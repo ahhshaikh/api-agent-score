@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { startAudit } from "@/lib/audit.functions";
 import { Button } from "@/components/ui/button";
@@ -54,6 +54,16 @@ const DIMENSIONS = [
     blurb:
       "Predictable case style, resource-noun paths, plural conventions, and uniform parameter names across endpoints.",
   },
+  {
+    name: "Auth Clarity",
+    blurb:
+      "Are security schemes declared, described, and consistently referenced per operation — with scopes explained?",
+  },
+  {
+    name: "Error Model",
+    blurb:
+      "Are 4xx/5xx responses documented with a consistent, typed error schema agents can parse and react to?",
+  },
 ];
 
 function Landing() {
@@ -61,6 +71,17 @@ function Landing() {
   const startFn = useServerFn(startAudit);
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
+  const fileRef = useRef<HTMLInputElement | null>(null);
+
+  const onFile = async (f: File) => {
+    if (f.size > 25 * 1024 * 1024) {
+      toast.error("File over 25MB.");
+      return;
+    }
+    const text = await f.text();
+    setInput(text);
+    toast.success(`Loaded ${f.name} (${(f.size / 1024).toFixed(0)} KB)`);
+  };
 
   const submit = async () => {
     const v = input.trim();
@@ -127,6 +148,26 @@ function Landing() {
           <div className="mt-3 flex flex-wrap items-center gap-2">
             <Button onClick={submit} disabled={busy} size="lg">
               {busy ? "Auditing…" : "Audit"}
+            </Button>
+            <input
+              ref={fileRef}
+              type="file"
+              accept=".json,.yaml,.yml,application/json,text/yaml"
+              className="hidden"
+              onChange={(e) => {
+                const f = e.target.files?.[0];
+                if (f) onFile(f);
+                e.target.value = "";
+              }}
+            />
+            <Button
+              type="button"
+              variant="outline"
+              size="lg"
+              disabled={busy}
+              onClick={() => fileRef.current?.click()}
+            >
+              Upload file
             </Button>
             <span className="ml-2 text-sm text-muted-foreground">or try:</span>
             {EXAMPLES.map((ex) => (
