@@ -83,15 +83,17 @@ function AuditPage() {
   }, [audit.id, audit.status, getFn, router]);
 
   const dims = (audit.results_json ?? {}) as any;
-  const d1 = dims.d1, d2 = dims.d2, d3 = dims.d3;
+  const d1 = dims.d1, d2 = dims.d2, d3 = dims.d3, d4 = dims.d4, d5 = dims.d5;
 
   const dimList = useMemo(
     () => [
       { key: "d1", title: "Description Coverage & Quality", data: d1 },
       { key: "d2", title: "Example Coverage", data: d2 },
       { key: "d3", title: "Naming Consistency", data: d3 },
+      { key: "d4", title: "Auth Clarity", data: d4 },
+      { key: "d5", title: "Error Model", data: d5 },
     ],
-    [d1, d2, d3],
+    [d1, d2, d3, d4, d5],
   );
 
   const copy = async () => {
