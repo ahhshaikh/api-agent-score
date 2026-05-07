@@ -277,6 +277,30 @@ function DrillDown({ dimKey, data }: { dimKey: string; data: any }) {
       </div>
     );
   }
+  if (dimKey === "d4") {
+    return (
+      <div className="space-y-2 text-sm">
+        <div className="text-muted-foreground">
+          Schemes documented: {String(data.schemes_documented)} · Per-op coverage: {data.per_op_coverage_pct ?? 0}%
+        </div>
+        <ul className="list-disc pl-5 text-xs text-muted-foreground">
+          {(data.gaps ?? []).map((g: string, i: number) => <li key={i}>{g}</li>)}
+        </ul>
+      </div>
+    );
+  }
+  if (dimKey === "d5") {
+    return (
+      <div className="space-y-2 text-sm">
+        <div className="text-muted-foreground">
+          Error coverage: {data.error_coverage_pct ?? 0}% · problem+json: {String(data.problem_json)}
+        </div>
+        <ul className="list-disc pl-5 text-xs text-muted-foreground">
+          {(data.gaps ?? []).map((g: string, i: number) => <li key={i} className="font-mono">{g}</li>)}
+        </ul>
+      </div>
+    );
+  }
   return (
     <div className="space-y-2 text-sm">
       <div className="text-muted-foreground">
