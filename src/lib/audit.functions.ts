@@ -43,8 +43,9 @@ export const startAudit = createServerFn({ method: "POST" })
       console.error("scoreSpecAndPersist", e),
     );
     try {
-      const { waitUntil } = await import("cloudflare:workers");
-      waitUntil(job);
+      // @ts-ignore - cloudflare:workers only exists in the Worker runtime
+      const mod: any = await import(/* @vite-ignore */ "cloudflare:workers");
+      mod.waitUntil(job);
     } catch {
       // Local/dev (non-Worker) — just let it run.
       void job;
