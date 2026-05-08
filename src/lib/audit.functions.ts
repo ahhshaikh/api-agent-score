@@ -36,8 +36,19 @@ export const startAudit = createServerFn({ method: "POST" })
 
     if (error || !row) return { error: error?.message ?? "Failed to create audit." } as const;
 
-    // Fire and forget background scoring.
-    scoreSpecAndPersist(parsed, row.id).catch((e) => console.error("scoreSpecAndPersist", e));
+    // Background scoring — use Cloudflare's waitUntil so the worker keeps the
+    // promise alive after returning the response. Plain fire-and-forget gets
+    // killed when the isolate exits.
+    const job = scoreSpecAndPersist(parsed, row.id).catch((e) =>
+      console.error("scoreSpecAndPersist", e),
+    );
+    try {
+      const { waitUntil } = await import("cloudflare:workers");
+      waitUntil(job);
+    } catch {
+      // Local/dev (non-Worker) — just let it run.
+      void job;
+    }
 
     return { id: row.id } as const;
   });
