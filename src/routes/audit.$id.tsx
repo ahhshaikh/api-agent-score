@@ -22,7 +22,7 @@ export const Route = createFileRoute("/audit/$id")({
   head: ({ loaderData }) => {
     const title = loaderData?.spec_title ?? "Audit";
     const score = loaderData?.overall_score;
-    const t = score != null ? `${title} — ${score}/100 · AgentReady` : `${title} · AgentReady`;
+    const t = score != null ? `${title} — ${score}/100 · A[P]Iaudit` : `${title} · A[P]Iaudit`;
     return {
       meta: [
         { title: t },
@@ -116,7 +116,7 @@ function AuditPage() {
       <header className="border-b">
         <div className="mx-auto flex max-w-5xl items-center justify-between px-6 py-4">
           <Link to="/" className="font-mono text-sm font-semibold tracking-tight">
-            agentready
+            a[p]iaudit
           </Link>
           <Link to="/" className="text-sm text-muted-foreground hover:text-foreground">
             Run another audit
