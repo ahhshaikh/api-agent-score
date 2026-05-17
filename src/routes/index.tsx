@@ -10,13 +10,13 @@ import { toast } from "sonner";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "AgentReady — Is your API ready for AI agents?" },
+      { title: "A[P]Iaudit — Is your API ready for AI agents?" },
       {
         name: "description",
         content:
           "Paste an OpenAPI spec URL. Get a 0–100 AI-readiness score in 30 seconds, with concrete fixes ranked by impact.",
       },
-      { property: "og:title", content: "AgentReady — Is your API ready for AI agents?" },
+      { property: "og:title", content: "A[P]Iaudit — Is your API ready for AI agents?" },
       {
         property: "og:description",
         content: "Free OpenAPI audit for AI-agent-readiness. Score, breakdown, fixes.",
@@ -110,7 +110,7 @@ function Landing() {
       <header className="border-b">
         <div className="mx-auto flex max-w-5xl items-center justify-between px-6 py-4">
           <Link to="/" className="font-mono text-sm font-semibold tracking-tight">
-            agentready
+            a[p]iaudit
           </Link>
           <nav className="flex gap-5 text-sm text-muted-foreground">
             <Link to="/roadmap" className="hover:text-foreground">

@@ -4,9 +4,9 @@ import { Card } from "@/components/ui/card";
 export const Route = createFileRoute("/roadmap")({
   head: () => ({
     meta: [
-      { title: "Roadmap — AgentReady" },
-      { name: "description", content: "The 10 AI-readiness dimensions AgentReady audits — shipped and coming." },
-      { property: "og:title", content: "Roadmap — AgentReady" },
+      { title: "Roadmap — A[P]Iaudit" },
+      { name: "description", content: "The 10 AI-readiness dimensions A[P]Iaudit audits — shipped and coming." },
+      { property: "og:title", content: "Roadmap — A[P]Iaudit" },
       { property: "og:description", content: "What's shipped, what's next." },
     ],
   }),
@@ -17,8 +17,8 @@ const ITEMS = [
   { name: "Description Coverage & Quality", status: "shipped" },
   { name: "Example Coverage", status: "shipped" },
   { name: "Naming Consistency", status: "shipped" },
-  { name: "Auth Clarity", status: "coming" },
-  { name: "Error Model Consistency", status: "coming" },
+  { name: "Auth Clarity", status: "shipped" },
+  { name: "Error Model Consistency", status: "shipped" },
   { name: "Pagination & Filter Pattern Uniformity", status: "coming" },
   { name: "Idempotency Signals", status: "coming" },
   { name: "Discoverability Artifacts (llms.txt, MCP server)", status: "coming" },
@@ -32,7 +32,7 @@ function Roadmap() {
       <header className="border-b">
         <div className="mx-auto flex max-w-5xl items-center justify-between px-6 py-4">
           <Link to="/" className="font-mono text-sm font-semibold tracking-tight">
-            agentready
+            a[p]iaudit
           </Link>
           <Link to="/" className="text-sm text-muted-foreground hover:text-foreground">
             Home
