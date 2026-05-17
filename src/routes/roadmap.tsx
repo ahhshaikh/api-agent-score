@@ -4,9 +4,9 @@ import { Card } from "@/components/ui/card";
 export const Route = createFileRoute("/roadmap")({
   head: () => ({
     meta: [
-      { title: "Roadmap — AgentReady" },
-      { name: "description", content: "The 10 AI-readiness dimensions AgentReady audits — shipped and coming." },
-      { property: "og:title", content: "Roadmap — AgentReady" },
+      { title: "Roadmap — A[P]Iaudit" },
+      { name: "description", content: "The 10 AI-readiness dimensions A[P]Iaudit audits — shipped and coming." },
+      { property: "og:title", content: "Roadmap — A[P]Iaudit" },
       { property: "og:description", content: "What's shipped, what's next." },
     ],
   }),
@@ -32,7 +32,7 @@ function Roadmap() {
       <header className="border-b">
         <div className="mx-auto flex max-w-5xl items-center justify-between px-6 py-4">
           <Link to="/" className="font-mono text-sm font-semibold tracking-tight">
-            agentready
+            a[p]iaudit
           </Link>
           <Link to="/" className="text-sm text-muted-foreground hover:text-foreground">
             Home
