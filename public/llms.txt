@@ -1,0 +1,42 @@
+# A[P]Iaudit
+
+> A[P]Iaudit is a free web tool that scores an OpenAPI 3.x description on how ready it is for AI coding agents. It returns a score from 0 to 100, built from five dimensions scored 0 to 3 each, with a short rationale and one suggested fix per dimension. It was made by Abdul Hannan Shaikh. No signup is needed.
+
+The five dimensions it scores:
+
+- D1 Description coverage and quality: how many operations have a summary or description, and how useful those descriptions are to an agent writing integration code.
+- D2 Example coverage: examples on request bodies, 2xx responses and complex (object or enum) parameters.
+- D3 Naming consistency: case style in paths, verbs in paths, plural collection names and parameter naming.
+- D4 Auth clarity: whether security schemes are declared and described, and how operations reference them.
+- D5 Error model: whether operations document 4xx and 5xx responses, and whether errors share one schema such as application/problem+json.
+
+How an audit runs:
+
+- Input is a public spec URL, pasted JSON or YAML, or an uploaded .json, .yaml or .yml file. Only OpenAPI 3.x is accepted; Swagger 2.0 is rejected. Limits are 25 MB and 5,000 operations.
+- Up to 30 operations are sampled: sorted by path and method, then picked at even intervals.
+- When a model key is configured, each dimension is graded by Gemini 2.5 Pro with a fixed output schema. Without a key, or if a model call fails, that dimension is scored by deterministic heuristics instead.
+- The overall score is the sum of the five dimension scores divided by 15, times 100, rounded.
+- Each audit gets its own result page at /audit/{id}, which can be shared.
+
+Not scored yet, and listed on the roadmap: pagination and filter uniformity, idempotency signals, discoverability artifacts (llms.txt, an MCP server), hallucination-prone fields, and one dimension still to be chosen.
+
+## Tool
+
+- [A[P]Iaudit](https://api-audit.ahshaikh.com/): run an audit on an OpenAPI 3 spec
+- [Roadmap](https://api-audit.ahshaikh.com/roadmap): the dimensions scored today and the ones planned next
+- [Source code](https://github.com/ahhshaikh/api-agent-score): TypeScript, TanStack Start and Supabase
+
+## How the score works
+
+- [What Makes an API AI-Agent-Ready in 2026: 10 Dimensions, One Free Tool](https://soch.ahshaikh.com/blog/api-readiness-for-ai-agents/): the author's essay on the ten dimensions, the five this tool scores, and where its grader can be wrong
+
+## Author
+
+- [Abdul Hannan Shaikh](https://ahshaikh.com/): product manager who made A[P]Iaudit
+- [API agent readiness review](https://ahshaikh.com/api-agent-readiness/): his one-week review of an API, which uses the same rubric and checks the dimensions the tool does not score yet by hand
+
+## Optional
+
+- [Soch](https://soch.ahshaikh.com/): his essays on agent readiness, llms.txt and MCP
+- [CV](https://me.ahshaikh.com/): his one-page record
+- Contact: hello@ahshaikh.com

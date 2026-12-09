@@ -6,22 +6,25 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Card } from "@/components/ui/card";
 import { toast } from "sonner";
+import { SiteFooter } from "@/components/site-footer";
+import { SCORING_ESSAY_URL, SITE_URL } from "@/lib/site";
+
+const HOME_TITLE = "A[P]Iaudit: is your API ready for AI agents?";
+const HOME_DESCRIPTION =
+  "Paste an OpenAPI 3 spec URL or file. A[P]Iaudit scores it 0 to 100 on five AI-agent-readiness dimensions and names the top fix for each. Free, no signup.";
 
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "A[P]Iaudit — Is your API ready for AI agents?" },
-      {
-        name: "description",
-        content:
-          "Paste an OpenAPI spec URL. Get a 0–100 AI-readiness score in 30 seconds, with concrete fixes ranked by impact.",
-      },
-      { property: "og:title", content: "A[P]Iaudit — Is your API ready for AI agents?" },
-      {
-        property: "og:description",
-        content: "Free OpenAPI audit for AI-agent-readiness. Score, breakdown, fixes.",
-      },
+      { title: HOME_TITLE },
+      { name: "description", content: HOME_DESCRIPTION },
+      { property: "og:title", content: HOME_TITLE },
+      { property: "og:description", content: HOME_DESCRIPTION },
+      { property: "og:url", content: `${SITE_URL}/` },
+      { name: "twitter:title", content: HOME_TITLE },
+      { name: "twitter:description", content: HOME_DESCRIPTION },
     ],
+    links: [{ rel: "canonical", href: `${SITE_URL}/` }],
   }),
   component: Landing,
 });
@@ -205,23 +208,22 @@ function Landing() {
             </Link>
             .
           </p>
+          <p className="mt-2 text-sm text-muted-foreground">
+            How each dimension is scored, and where the grader can be wrong:{" "}
+            <a
+              href={SCORING_ESSAY_URL}
+              target="_blank"
+              rel="noopener"
+              className="underline underline-offset-4"
+            >
+              What makes an API AI-agent-ready
+            </a>
+            .
+          </p>
         </section>
       </main>
 
-      <footer className="border-t">
-        <div className="mx-auto max-w-5xl px-6 py-6 text-sm text-muted-foreground">
-          Built by{" "}
-          <a
-            href="https://ahshaikh.com"
-            target="_blank"
-            rel="noreferrer"
-            className="text-foreground underline underline-offset-4"
-          >
-            Abdul Hannan
-          </a>
-          .
-        </div>
-      </footer>
+      <SiteFooter />
     </div>
   );
 }
