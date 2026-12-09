@@ -14,6 +14,7 @@ import {
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
+import { SiteFooter } from "@/components/site-footer";
 
 export const Route = createFileRoute("/audit/$id")({
   loader: async ({ params }) => {
@@ -236,6 +237,7 @@ function AuditPage() {
           </Card>
         </aside>
       </main>
+      <SiteFooter />
     </div>
   );
 }

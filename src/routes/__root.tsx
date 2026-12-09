@@ -10,6 +10,11 @@ import {
 
 import appCss from "../styles.css?url";
 import { Toaster } from "@/components/ui/sonner";
+import { AUTHOR_NAME, SITE_NAME, SOCIAL_IMAGE_ALT, SOCIAL_IMAGE_URL } from "@/lib/site";
+
+const DEFAULT_TITLE = "A[P]Iaudit: score an OpenAPI spec for AI-agent readiness";
+const DEFAULT_DESCRIPTION =
+  "A free tool by Abdul Hannan Shaikh. Paste an OpenAPI 3 spec and get a 0 to 100 score across five AI-agent-readiness dimensions, with the top fix for each.";
 
 function NotFoundComponent() {
   return (
@@ -73,18 +78,22 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "A[P]Iaudit" },
-      { name: "description", content: "A[P]Iaudit — Score Your OpenAPI Spec for AI Agents" },
-      { name: "author", content: "Lovable" },
-      { property: "og:title", content: "A[P]Iaudit" },
-      { property: "og:description", content: "A[P]Iaudit — Score Your OpenAPI Spec for AI Agents" },
+      { title: DEFAULT_TITLE },
+      { name: "description", content: DEFAULT_DESCRIPTION },
+      { name: "author", content: AUTHOR_NAME },
+      { property: "og:site_name", content: SITE_NAME },
+      { property: "og:title", content: DEFAULT_TITLE },
+      { property: "og:description", content: DEFAULT_DESCRIPTION },
       { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary" },
-      { name: "twitter:site", content: "@Lovable" },
-      { name: "twitter:title", content: "A[P]Iaudit" },
-      { name: "twitter:description", content: "A[P]Iaudit — Score Your OpenAPI Spec for AI Agents" },
-      { property: "og:image", content: "https://storage.googleapis.com/gpt-engineer-file-uploads/zCo6vAFuvhgMR9HR1KNaLCseqyG3/social-images/social-1779030255232-ChatGPT_Image_May_17,_2026,_08_04_07_PM.webp" },
-      { name: "twitter:image", content: "https://storage.googleapis.com/gpt-engineer-file-uploads/zCo6vAFuvhgMR9HR1KNaLCseqyG3/social-images/social-1779030255232-ChatGPT_Image_May_17,_2026,_08_04_07_PM.webp" },
+      { property: "og:image", content: SOCIAL_IMAGE_URL },
+      { property: "og:image:width", content: "1200" },
+      { property: "og:image:height", content: "630" },
+      { property: "og:image:alt", content: SOCIAL_IMAGE_ALT },
+      { name: "twitter:card", content: "summary_large_image" },
+      { name: "twitter:title", content: DEFAULT_TITLE },
+      { name: "twitter:description", content: DEFAULT_DESCRIPTION },
+      { name: "twitter:image", content: SOCIAL_IMAGE_URL },
+      { name: "twitter:image:alt", content: SOCIAL_IMAGE_ALT },
     ],
     links: [
       {

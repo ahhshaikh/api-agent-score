@@ -1,14 +1,24 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Card } from "@/components/ui/card";
+import { SiteFooter } from "@/components/site-footer";
+import { SITE_URL } from "@/lib/site";
+
+const ROADMAP_TITLE = "Roadmap: what A[P]Iaudit scores and what comes next";
+const ROADMAP_DESCRIPTION =
+  "The AI-agent-readiness dimensions A[P]Iaudit scores today and the ones planned next: pagination, idempotency, discoverability files, hallucination-prone fields.";
 
 export const Route = createFileRoute("/roadmap")({
   head: () => ({
     meta: [
-      { title: "Roadmap — A[P]Iaudit" },
-      { name: "description", content: "The 10 AI-readiness dimensions A[P]Iaudit audits — shipped and coming." },
-      { property: "og:title", content: "Roadmap — A[P]Iaudit" },
-      { property: "og:description", content: "What's shipped, what's next." },
+      { title: ROADMAP_TITLE },
+      { name: "description", content: ROADMAP_DESCRIPTION },
+      { property: "og:title", content: ROADMAP_TITLE },
+      { property: "og:description", content: ROADMAP_DESCRIPTION },
+      { property: "og:url", content: `${SITE_URL}/roadmap` },
+      { name: "twitter:title", content: ROADMAP_TITLE },
+      { name: "twitter:description", content: ROADMAP_DESCRIPTION },
     ],
+    links: [{ rel: "canonical", href: `${SITE_URL}/roadmap` }],
   }),
   component: Roadmap,
 });
@@ -64,6 +74,7 @@ function Roadmap() {
           ))}
         </div>
       </main>
+      <SiteFooter />
     </div>
   );
 }
